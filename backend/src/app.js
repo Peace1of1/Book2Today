@@ -4,6 +4,7 @@ const helmet = require("helmet");
 const rateLimit = require("express-rate-limit");
 const mongoose = require("mongoose");
 const authRoutes = require("./routes/authRoutes");
+const providerRoutes = require("./routes/providerRoutes");
 
 const app = express();
 
@@ -20,8 +21,6 @@ app.use(
 
 app.use(express.json({ limit: "10kb" }));
 
-app.use("/api/auth", authRoutes);
-
 app.use(
   rateLimit({
     windowMs: 15 * 60 * 1000,
@@ -32,6 +31,7 @@ app.use(
 );
 
 app.use("/api/auth", authRoutes);
+app.use("/api/providers", providerRoutes);
 
 app.get("/api/health", (req, res) => {
   const databaseConnected = mongoose.connection.readyState === 1;
