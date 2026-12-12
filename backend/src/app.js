@@ -26,8 +26,12 @@ app.use(
   rateLimit({
     windowMs: 15 * 60 * 1000,
     limit: 100,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
   })
 );
+
+app.use("/api/auth", authRoutes);
 
 app.get("/api/health", (req, res) => {
   const databaseConnected = mongoose.connection.readyState === 1;
