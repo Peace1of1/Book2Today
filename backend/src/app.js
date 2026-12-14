@@ -34,6 +34,9 @@ app.use(
 app.use("/api/auth", authRoutes);
 app.use("/api/providers", providerRoutes);
 app.use("/api/services", serviceRoutes);
+app.use("/api/availability", require("./routes/availabilityRoutes"));
+app.use("/api/bookings", require("./routes/bookingRoutes"));
+
 
 app.get("/api/health", (req, res) => {
   const databaseConnected = mongoose.connection.readyState === 1;
@@ -47,4 +50,31 @@ app.get("/api/health", (req, res) => {
   });
 });
 
+
+app.use((req, res) => {
+  res.status(404).json({ message: "Route not found." });
+});
+
+app.use((error, req, res, next) => {
+  if (res.headersSent) return next(error);
+
+  if (error.name === "ValidationError" || error.name === "CastError") {
+    return res.status(400).json({ message: "Invalid request data." });
+  }
+
+  if (error.code === 11000) {
+    return res.status(409).json({ message: "Resource conflict." });
+  }
+
+  const status = error.status || 500;
+
+  if (status >= 400 && status < 500) {
+    return res.status(status).json({ message: error.message });
+  }
+
+  console.error("API error:", error.name);
+  return res.status(500).json({ message: "Internal server error." });
+});
+
 module.exports = app;
+
