@@ -1,3 +1,4 @@
+import Dashboard from "./pages/Dashboard";
 import {
   BrowserRouter,
   Routes,
@@ -37,7 +38,7 @@ export default function App() {
               path="/dashboard"
               element={
                 <ProtectedRoute>
-                  <h1>Your dashboard</h1>
+                  <Dashboard />
                 </ProtectedRoute>
               }
             />
