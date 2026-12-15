@@ -1,13 +1,11 @@
 import {
-  createContext,
-  useContext,
   useEffect,
   useState,
 } from "react";
 
 import { api } from "../services/api";
 
-const AuthContext = createContext(null);
+import { AuthContext } from "./authContext";
 const TOKEN_KEY = "book2today_token";
 
 export function AuthProvider({ children }) {
@@ -78,14 +76,4 @@ export function AuthProvider({ children }) {
       {children}
     </AuthContext.Provider>
   );
-}
-
-export function useAuth() {
-  const context = useContext(AuthContext);
-
-  if (!context) {
-    throw new Error("useAuth requires AuthProvider.");
-  }
-
-  return context;
 }
