@@ -1,17 +1,11 @@
 import { useAuth } from "../context/useAuth";
 import ProviderDashboard from "./ProviderDashboard";
+import CustomerDashboard from "./CustomerDashboard";
 
 export default function Dashboard() {
   const { user } = useAuth();
 
-  if (user.role === "provider") {
-    return <ProviderDashboard />;
-  }
-
-  return (
-    <section className="section">
-      <h1>Welcome, {user.name}</h1>
-      <p>Your customer dashboard is coming next.</p>
-    </section>
-  );
+  return user.role === "provider"
+    ? <ProviderDashboard />
+    : <CustomerDashboard />;
 }

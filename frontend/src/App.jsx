@@ -1,3 +1,4 @@
+import ServiceDetails from "./pages/ServiceDetails";
 import Dashboard from "./pages/Dashboard";
 import {
   BrowserRouter,
@@ -31,7 +32,7 @@ export default function App() {
 
             <Route
               path="/services/:id"
-              element={<p>Service details coming next.</p>}
+              element={<ServiceDetails />}
             />
 
             <Route
