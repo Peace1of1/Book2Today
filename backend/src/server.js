@@ -2,11 +2,17 @@ require("dotenv").config();
 
 const app = require("./app");
 const connectDatabase = require("./config/database");
+const {
+  validateTokenConfiguration,
+} = require("./services/tokenService");
 
 const PORT = process.env.PORT || 5000;
 
 async function startServer() {
   try {
+    validateTokenConfiguration();
+    console.log("JWT configuration validated.");
+
     await connectDatabase();
 
     await Promise.all([

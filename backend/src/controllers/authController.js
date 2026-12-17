@@ -1,4 +1,5 @@
 const argon2 = require("argon2");
+const mongoose = require("mongoose");
 const User = require("../models/User");
 const tokenService = require("../services/tokenService");
 
@@ -63,14 +64,20 @@ function createAuthController({
 
       const passwordHash = await passwordService.hash(password);
 
+      const userId = new mongoose.Types.ObjectId();
+
+      const token = tokens.createToken({
+        _id: userId,
+        role,
+      });
+
       const user = await UserModel.create({
+        _id: userId,
         name: normalizedName,
         email: normalizedEmail,
         passwordHash,
         role,
       });
-
-      const token = tokens.createToken(user);
 
       return res.status(201).json({
         message: "Account created successfully.",

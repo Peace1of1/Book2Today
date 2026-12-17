@@ -6,7 +6,6 @@ const request = require("supertest");
 const { createAuthRouter } = require("../src/routes/authRoutes");
 
 const users = new Map();
-let nextId = 1;
 
 const fakePasswordService = {
   async hash(password) {
@@ -54,8 +53,8 @@ const fakeUserModel = {
     }
 
     const user = {
-      _id: String(nextId++),
       ...data,
+      _id: String(data._id),
 
       async comparePassword(password) {
         return this.passwordHash === `hashed:${password}`;
@@ -80,9 +79,11 @@ const fakeUserModel = {
   },
 };
 
-function createTestApp() {
+function createTestApp({
+  tokens = fakeTokenService,
+  UserModel = fakeUserModel,
+} = {}) {
   users.clear();
-  nextId = 1;
 
   const app = express();
   app.use(express.json());
@@ -90,12 +91,18 @@ function createTestApp() {
   app.use(
     "/api/auth",
     createAuthRouter({
-      UserModel: fakeUserModel,
-      tokens: fakeTokenService,
+      UserModel,
+      tokens,
       passwordService: fakePasswordService,
       verifyTokenFn: fakeTokenService.verifyToken,
     })
   );
+
+  app.use((error, req, res, next) => {
+    res.status(500).json({
+      message: "Internal server error.",
+    });
+  });
 
   return app;
 }
@@ -115,7 +122,7 @@ test("registers a customer and returns a token without exposing the password has
   assert.equal(response.status, 201);
   assert.equal(response.body.user.email, "customer@example.com");
   assert.equal(response.body.user.role, "customer");
-  assert.equal(response.body.token, "valid-token-1");
+  assert.equal(response.body.token, `valid-token-${response.body.user._id}`);
   assert.equal(response.body.user.passwordHash, undefined);
 
   const storedUser = users.get("customer@example.com");
@@ -191,7 +198,7 @@ test("logs in with valid credentials", async () => {
 
   assert.equal(response.status, 200);
   assert.equal(response.body.message, "Login successful.");
-  assert.equal(response.body.token, "valid-token-1");
+  assert.equal(response.body.token, `valid-token-${response.body.user._id}`);
 });
 
 test("rejects incorrect login credentials", async () => {
@@ -234,7 +241,10 @@ test("returns the authenticated user from /me", async () => {
 
   const response = await request(app)
     .get("/api/auth/me")
-    .set("Authorization", "Bearer valid-token-1");
+    .set(
+      "Authorization",
+      `Bearer valid-token-${users.get("customer@example.com")._id}`
+    );
 
   assert.equal(response.status, 200);
   assert.equal(response.body.user.email, "customer@example.com");
@@ -249,4 +259,99 @@ test("rejects an invalid authentication token", async () => {
     .set("Authorization", "Bearer invalid-token");
 
   assert.equal(response.status, 401);
+});
+
+test("does not persist an account when token generation fails", async () => {
+  const app = createTestApp({
+    tokens: {
+      ...fakeTokenService,
+      createToken() {
+        throw new Error("Token signing failed");
+      },
+    },
+  });
+
+  const response = await request(app)
+    .post("/api/auth/register")
+    .send({
+      name: "Test Customer",
+      email: "customer@example.com",
+      password: "secure-password-123",
+      role: "customer",
+    });
+
+  assert.equal(response.status, 500);
+  assert.equal(users.size, 0);
+  assert.equal(response.body.token, undefined);
+});
+
+test("registration token subject matches persisted user ID", async () => {
+  const app = createTestApp();
+
+  const response = await request(app)
+    .post("/api/auth/register")
+    .send({
+      name: "Test Customer",
+      email: "customer@example.com",
+      password: "secure-password-123",
+      role: "customer",
+    });
+
+  assert.equal(response.status, 201);
+
+  const storedUser = users.get("customer@example.com");
+  const payload = fakeTokenService.verifyToken(response.body.token);
+
+  assert.match(storedUser._id, /^[a-f0-9]{24}$/);
+  assert.equal(payload.sub, storedUser._id);
+  assert.equal(response.body.user._id, storedUser._id);
+});
+
+test("does not return a token when account persistence fails", async () => {
+  const app = createTestApp({
+    UserModel: {
+      ...fakeUserModel,
+      async create() {
+        throw new Error("Database insertion failed");
+      },
+    },
+  });
+
+  const response = await request(app)
+    .post("/api/auth/register")
+    .send({
+      name: "Test Customer",
+      email: "customer@example.com",
+      password: "secure-password-123",
+      role: "customer",
+    });
+
+  assert.equal(response.status, 500);
+  assert.equal(response.body.token, undefined);
+  assert.equal(users.size, 0);
+});
+
+test("handles duplicate email conflicts during account insertion", async () => {
+  const app = createTestApp({
+    UserModel: {
+      ...fakeUserModel,
+      async create() {
+        const error = new Error("Duplicate email");
+        error.code = 11000;
+        throw error;
+      },
+    },
+  });
+
+  const response = await request(app)
+    .post("/api/auth/register")
+    .send({
+      name: "Test Customer",
+      email: "customer@example.com",
+      password: "secure-password-123",
+      role: "customer",
+    });
+
+  assert.equal(response.status, 409);
+  assert.equal(response.body.token, undefined);
 });

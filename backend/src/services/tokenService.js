@@ -37,4 +37,17 @@ function verifyToken(token) {
   });
 }
 
-module.exports = { createToken, verifyToken };
+function validateTokenConfiguration() {
+  const token = createToken({
+    _id: "startup-validation",
+    role: "customer",
+  });
+
+  verifyToken(token);
+}
+
+module.exports = {
+  createToken,
+  verifyToken,
+  validateTokenConfiguration,
+};
