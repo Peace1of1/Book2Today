@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { api } from "../services/api";
 import ServiceCard from "../components/ServiceCard";
+import AIRecommendations from "../components/AIRecommendations";
 
 export default function Marketplace() {
   const [params, setParams] = useSearchParams();
@@ -46,6 +47,8 @@ export default function Marketplace() {
     <section className="section">
       <h1>Explore services</h1>
       <p className="muted">Find a service that fits your needs.</p>
+
+      <AIRecommendations />
 
       <label className="filter">
         Category

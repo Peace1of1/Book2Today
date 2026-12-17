@@ -46,6 +46,7 @@ app.use("/api/providers", providerRoutes);
 app.use("/api/services", serviceRoutes);
 app.use("/api/availability", require("./routes/availabilityRoutes"));
 app.use("/api/bookings", require("./routes/bookingRoutes"));
+app.use("/api/ai", require("./routes/aiRoutes"));
 
 
 app.get("/api/health", (req, res) => {
