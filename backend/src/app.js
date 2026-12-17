@@ -83,7 +83,18 @@ app.use((error, req, res, next) => {
     return res.status(status).json({ message: error.message });
   }
 
-  console.error("API error:", error.name);
+  console.error("API error:", {
+    name: error.name,
+    code: error.code || null,
+    method: req.method,
+    path: req.path,
+    diagnostic:
+      error.message === "JWT_SECRET must be at least 64 characters."
+        ? "Invalid JWT secret configuration"
+        : error.message?.includes("expiresIn")
+          ? "Invalid JWT expiration configuration"
+          : "Unclassified server error",
+  });
   return res.status(500).json({ message: "Internal server error." });
 });
 
